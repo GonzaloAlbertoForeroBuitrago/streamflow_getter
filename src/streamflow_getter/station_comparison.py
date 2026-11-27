@@ -153,6 +153,26 @@ def _window_nwm_version(
 
 def _load_route_index(settings: Mapping[str, Any], version: str) -> tuple:
     """Read each configured index once and prefer an exact network version."""
+    # Explicit opt-in only: keep legacy behavior unchanged for existing users.
+    audit_manifest = settings.get("routelink_audit_manifest")
+    if audit_manifest:
+        from streamflow_getter.versioned_routelink import VersionedRouteLinkResolver
+
+        resolver = VersionedRouteLinkResolver.from_audit_manifest(audit_manifest)
+        # Fail closed for NWM versions without an audited compatible crosswalk.
+        index = resolver.native_index(version)
+        source = resolver.provenance[version]
+        provenance = dict(source)
+        from streamflow_getter.reach_resolution import canonical_gage_index_sha256
+
+        provenance.update(
+            network_version=version,
+            sha256=source["sha256"],
+            index_sha256=canonical_gage_index_sha256(index),
+            sha256_kind="source_file_bytes",
+        )
+        return True, Path(source["path"]), index, provenance
+
     sources = dict.fromkeys(
         Path(settings[key]).expanduser()
         for key in ("routelink", "routelink_3_0", "routelink_3_1")
