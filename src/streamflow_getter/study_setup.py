@@ -205,6 +205,7 @@ def write_study_configuration(
     workspace: str | Path,
     geoglows_dir: str | Path | None = None,
     routelink_audit_manifest: str | Path | None = None,
+    relative_paths: bool = False,
 ) -> Path:
     """Create a new local JSON file; never replace an existing configuration."""
     location = _local_path(file, base=Path.cwd())
@@ -227,6 +228,27 @@ def write_study_configuration(
         if not audit.is_file():
             raise FileNotFoundError(f"RouteLink audit not found: {audit}")
         settings["routelink_audit_manifest"] = str(audit)
+    if relative_paths:
+        # Workspace layout: workspace/config/study.json plus sibling data folders.
+        workspace_root = location.parent.parent.resolve(strict=False)
+        for key in (
+            "routelink",
+            "hydrofabric",
+            "workspace",
+            "geoglows_data_dir",
+            "routelink_audit_manifest",
+        ):
+            saved_path = settings.get(key)
+            if saved_path is None:
+                continue
+            absolute_path = Path(saved_path).resolve(strict=False)
+            if not absolute_path.is_relative_to(workspace_root):
+                raise ValueError(
+                    f"Portable configuration requires {key} inside {workspace_root}: "
+                    f"{absolute_path}"
+                )
+            settings[key] = os.path.relpath(absolute_path, start=location.parent)
+
     location.parent.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     (output / "results").mkdir(exist_ok=True)
@@ -249,6 +271,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     init.add_argument("--workspace", required=True, type=Path)
     init.add_argument("--geoglows-dir", type=Path)
     init.add_argument(
+        "--relative-paths", action="store_true",
+        help="Write workspace-relative paths (config must be under workspace/config)",
+    )
+    init.add_argument(
         "--routelink-audit-manifest",
         "--routelink-sources-manifest",
         dest="routelink_audit_manifest",
@@ -266,6 +292,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             workspace=args.workspace,
             geoglows_dir=args.geoglows_dir,
             routelink_audit_manifest=args.routelink_audit_manifest,
+            relative_paths=args.relative_paths,
         )
         print(f"Created local study configuration: {file}")
         return 0
