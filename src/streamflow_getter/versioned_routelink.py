@@ -203,21 +203,43 @@ class VersionedRouteLinkResolver:
 
     @classmethod
     def from_audit_manifest(cls, path: str | Path) -> VersionedRouteLinkResolver:
-        """Reuse exact input paths and SHA-256 from a completed local audit."""
-        audit_file = Path(path).expanduser()
+        """Load a legacy station audit or a portable source-only manifest.
+
+        Neither file type establishes outlet/geometry equivalence, and a
+        declared-only release is explicitly recorded as such in provenance.
+        """
+        audit_file = Path(path).expanduser().resolve(strict=True)
         payload = json.loads(audit_file.read_text(encoding="utf-8"))
-        if payload.get("schema") != _AUDIT_SCHEMA:
-            raise ValueError("Unsupported RouteLink audit manifest schema")
+        allowed = {
+            _AUDIT_SCHEMA,
+            "streamflow_getter.routelink_sources.v1",
+        }
+        if payload.get("schema") not in allowed:
+            raise ValueError("Unsupported RouteLink manifest schema")
         sources = []
         for label, version in (("route30", "3.0"), ("route31", "3.1")):
             item = payload["sources"][label]
             if item.get("expected_network_version") != version:
-                raise ValueError(f"Audit source {label} has incorrect version label")
+                raise ValueError(
+                    f"RouteLink source {label} has incorrect version label"
+                )
             integrity = item["file_integrity"]
+            local = Path(item["path"]).expanduser()
+            if payload["schema"] == "streamflow_getter.routelink_sources.v1" and (
+                local.is_absolute()
+                or not (audit_file.parent / local)
+                .resolve()
+                .is_relative_to(audit_file.parent)
+            ):
+                raise ValueError(
+                    "Portable RouteLink source path leaves its manifest folder"
+                )
+            if not local.is_absolute():
+                local = audit_file.parent / local
             sources.append(
                 RouteLinkSource(
                     version=version,
-                    path=Path(item["path"]).expanduser(),
+                    path=local,
                     sha256=integrity["sha256"],
                 )
             )

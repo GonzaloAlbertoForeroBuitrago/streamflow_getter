@@ -210,13 +210,19 @@ def fetch_geoglows_retrospective(
     try:
         selected = discharge.sel(
             river_id=river,
-            time=slice(
-                start_naive,
-                end_naive,
-            ),
-        ).load()
+            time=slice(start_naive, end_naive),
+        )
     except KeyError as exc:
         raise ValueError(f"GEOGLOWS river ID not found: {river}") from exc
+
+    try:
+        selected = selected.load()
+    except KeyError as exc:
+        raise RuntimeError(
+            "GEOGLOWS data load failed after river selection "
+            f"(river_id={river}, dataset={dataset_uri}). "
+            "The selected river may exist; inspect the chained exception."
+        ) from exc
 
     frame = selected.to_dataframe(name="streamflow_m3s").reset_index()
 
