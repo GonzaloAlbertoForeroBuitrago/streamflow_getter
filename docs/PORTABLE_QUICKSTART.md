@@ -13,6 +13,20 @@ The two modes use the same package and one `uv` environment:
   `python -m streamflow_getter.study_setup init --relative-paths`. Follow
   B0–B3 and C1–C3 to reproduce the full study.
 
+## Geographic coverage
+
+The Texas station is the default example. NWM inputs and the current study
+backend cover CONUS (the contiguous United States). The remote GEOGLOWS reach
+lookup and discharge do not depend on the local VPU 715 file. C1/C2 can run
+without a regional GeoPackage; C3 uses that file for neighboring reaches.
+
+`GEOGLOWS_VPU=None` makes C3 use the selected river's official `vpu` metadata.
+For another station, A4 can be deferred until C3 reports its required region
+and prints preparation commands. Existing regional files are reused. Missing
+VPU metadata is reported rather than guessed, and a conflicting manual override
+is rejected. Alaska, Hawaii and territories are not complete three-source
+study targets in the current CONUS implementation.
+
 ## RouteLink provenance and versions
 
 Choose the original **CONUS** files from the documented publication pages:

@@ -1,10 +1,10 @@
 """Offline GEOGLOWS acquisition/index tests with mock S3 and synthetic GIS."""
 
 import hashlib
-import io
 import json
 import sys
 import types
+from pathlib import Path
 
 import pytest
 
@@ -12,6 +12,7 @@ from streamflow_getter.geoglows.resources import (
     _validated_remote_path,
     discover_streams_geopackage,
     download_streams_geopackage,
+    main,
     prepare_topology_index,
     vpu_code,
 )
@@ -62,9 +63,13 @@ def test_download_checks_size_and_hash_and_does_not_overwrite(tmp_path, monkeypa
         def info(self, key):
             return {"size": len(data), "ETag": '"dummy-etag"'}
 
-        def open(self, key, mode):
-            assert key.endswith("streams_715.gpkg") and mode == "rb"
-            return io.BytesIO(data)
+        def get_file(self, key, destination, *, callback, max_concurrency):
+            assert key.endswith("streams_715.gpkg")
+            assert max_concurrency == 1  # Stream instead of buffering large parts.
+            assert not (tmp_path / "streams_715.gpkg").exists()
+            Path(destination).write_bytes(data)
+            callback.set_size(len(data))
+            callback.relative_update(len(data))
 
     monkeypatch.setitem(
         sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
@@ -77,6 +82,7 @@ def test_download_checks_size_and_hash_and_does_not_overwrite(tmp_path, monkeypa
     record = json.loads(destination.with_suffix(".gpkg.source.json").read_text())
     assert record["source_uri"] == key and record["bytes"] == len(data)
     assert record["sha256"] == hashlib.sha256(data).hexdigest()
+    assert record["source_etag"] == '"dummy-etag"'
     with pytest.raises(FileExistsError):
         download_streams_geopackage(key, tmp_path, vpu=715)
 
@@ -88,8 +94,8 @@ def test_failed_checksum_does_not_publish_file(tmp_path, monkeypatch):
         def info(self, key):
             return {"size": len(data)}
 
-        def open(self, key, mode):
-            return io.BytesIO(data)
+        def get_file(self, key, destination, **kwargs):
+            Path(destination).write_bytes(data)
 
     monkeypatch.setitem(
         sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
@@ -100,7 +106,107 @@ def test_failed_checksum_does_not_publish_file(tmp_path, monkeypatch):
             tmp_path,
             expected_sha256="a" * 64,
         )
-    assert not (tmp_path / "streams_715.gpkg").exists()
+    assert not list(tmp_path.iterdir())  # Neither partial files nor provenance.
+
+
+def test_truncated_transfer_does_not_publish_data_or_provenance(tmp_path, monkeypatch):
+    class Storage:
+        def info(self, key):
+            return {"size": 100}
+
+        def get_file(self, key, destination, **kwargs):
+            Path(destination).write_bytes(b"truncated")
+
+    monkeypatch.setitem(
+        sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
+    )
+    with pytest.raises(OSError, match="Truncated.*received 9, expected 100"):
+        download_streams_geopackage(
+            "s3://geoglows-v2/hydrography/streams_715.gpkg", tmp_path
+        )
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("failure", [ConnectionError, KeyboardInterrupt])
+def test_partial_transfer_failure_removes_owned_temporary_file(
+    tmp_path, monkeypatch, failure
+):
+    class Storage:
+        def info(self, key):
+            return {"size": 100}
+
+        def get_file(self, key, destination, **kwargs):
+            Path(destination).write_bytes(b"partial transfer")
+            raise failure("interrupted transfer")
+
+    monkeypatch.setitem(
+        sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
+    )
+    with pytest.raises(failure, match="interrupted transfer"):
+        download_streams_geopackage(
+            "s3://geoglows-v2/hydrography/streams_715.gpkg", tmp_path
+        )
+    assert not list(tmp_path.iterdir())
+
+
+def test_existing_provenance_is_preserved_on_download(tmp_path, monkeypatch):
+    data = b"downloaded data"
+    manifest = tmp_path / "streams_715.gpkg.source.json"
+    original = '{"source": "previously reviewed"}'
+    manifest.write_text(original)
+
+    class Storage:
+        def info(self, key):
+            return {"size": len(data)}
+
+        def get_file(self, key, destination, **kwargs):
+            Path(destination).write_bytes(data)
+
+    monkeypatch.setitem(
+        sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
+    )
+    with pytest.raises(FileExistsError, match="Provenance record already exists"):
+        download_streams_geopackage(
+            "s3://geoglows-v2/hydrography/streams_715.gpkg", tmp_path
+        )
+    assert manifest.read_text() == original
+    assert list(tmp_path.iterdir()) == [manifest]
+
+
+@pytest.mark.parametrize("show_progress", [False, True])
+def test_cli_download_progress_uses_stderr_only(
+    tmp_path, monkeypatch, capsys, show_progress
+):
+    data = b"fixture data"
+
+    class Storage:
+        def info(self, key):
+            return {"size": len(data)}
+
+        def get_file(self, key, destination, *, callback, max_concurrency):
+            callback.set_size(len(data))
+            with Path(destination).open("wb") as handle:
+                for byte in data:
+                    handle.write(bytes([byte]))
+                    callback.relative_update(1)
+
+    monkeypatch.setitem(
+        sys.modules, "s3fs", types.SimpleNamespace(S3FileSystem=lambda **kw: Storage())
+    )
+    args = [
+        "fetch", "--source-uri", "s3://geoglows-v2/hydrography/streams_715.gpkg",
+        "--directory", str(tmp_path),
+    ]
+    if show_progress:
+        args.append("--progress")
+    assert main(args) == 0
+    captured = capsys.readouterr()
+    assert captured.out == f"READY: {tmp_path / 'streams_715.gpkg'}\n"
+    if show_progress:
+        assert "0.0%" in captured.err and "100.0%" in captured.err
+        assert len(captured.err.splitlines()) == 2  # Updates are throttled.
+    else:
+        assert captured.err == ""
 
 
 def test_missing_network_file_does_not_create_index(tmp_path):

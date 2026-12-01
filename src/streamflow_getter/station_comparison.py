@@ -564,6 +564,7 @@ class StreamflowStudy:
             },
             "geoglows": {
                 "selection": "independent_nearest_channel" if geo else "not_found",
+                "vpu": geo.get("vpu") if geo else None,
                 "distance_m": _optional_float(geo.get("distance_m")) if geo else None,
                 "upstream_area_km2": geoglows_area,
                 "selection_error": geo_error,

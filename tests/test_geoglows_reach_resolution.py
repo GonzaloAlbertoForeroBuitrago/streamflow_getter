@@ -1,4 +1,5 @@
 import json
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -33,12 +34,14 @@ def feature(
     lat,
     area_m2=None,
     stream_order=4,
+    vpu=None,
 ):
     return {
         "attributes": {
             "comid": river_id,
             "upstreamarea": area_m2,
             "streamorder": stream_order,
+            "vpu": vpu,
         },
         "geometry": {
             "paths": [
@@ -108,6 +111,7 @@ def test_candidate_preserves_area_and_order(
                     lat=30.07,
                     area_m2=788_289_088,
                     stream_order=4,
+                    vpu=715,
                 )
             ],
             "exceededTransferLimit": False,
@@ -127,6 +131,70 @@ def test_candidate_preserves_area_and_order(
     assert candidate["upstream_area_km2"] == pytest.approx(788.289088)
 
     assert candidate["stream_order"] == 4
+    assert candidate["vpu"] == 715
+
+
+def test_region_is_requested_from_the_authoritative_feature(monkeypatch):
+    requests = []
+    payload = {
+        "features": [feature(760637998, lon=-91.541, lat=41.6567, vpu=714)],
+        "exceededTransferLimit": False,
+    }
+
+    def respond(request, timeout):
+        requests.append(parse_qs(urlsplit(request.full_url).query))
+        return FakeResponse(payload)
+
+    monkeypatch.setattr(geoglows_reach_resolution, "urlopen", respond)
+    candidate = geoglows_reach_resolution.nearest_geoglows_reach(
+        -91.541, 41.6567
+    )
+
+    assert "vpu" in requests[0]["outFields"][0].split(",")
+    assert candidate["river_id"] == 760637998
+    assert candidate["vpu"] == 714
+
+
+@pytest.mark.parametrize(
+    ("reported_vpu", "expected"),
+    [
+        (714, 714),
+        ("715", 715),
+        (714.0, 714),
+        (None, None),
+        (True, None),
+        (714.5, None),
+        (99, None),
+        (1000, None),
+        ("0714", None),
+        ("unknown", None),
+    ],
+)
+def test_optional_region_metadata_never_changes_the_selected_reach(
+    monkeypatch, reported_vpu, expected
+):
+    item = feature(770578531, lon=-99.322, lat=30.07, vpu=reported_vpu)
+    install_payload(monkeypatch, {"features": [item]})
+    candidate = geoglows_reach_resolution.nearest_geoglows_reach(
+        -99.3217, 30.0699
+    )
+
+    assert candidate["river_id"] == 770578531
+    assert candidate["vpu"] == expected
+    assert candidate["distance_m"] >= 0
+
+
+def test_missing_region_is_not_inferred_from_river_id(monkeypatch):
+    item = feature(770578531, lon=-99.322, lat=30.07)
+    del item["attributes"]["vpu"]
+    install_payload(monkeypatch, {"features": [item]})
+
+    candidate = geoglows_reach_resolution.nearest_geoglows_reach(
+        -99.3217, 30.0699
+    )
+
+    assert candidate["river_id"] == 770578531
+    assert candidate["vpu"] is None
 
 
 def test_missing_area_is_allowed(

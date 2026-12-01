@@ -150,7 +150,7 @@ def _query_parameters(
         "inSR": 4326,
         "outSR": 4326,
         "spatialRel": "esriSpatialRelIntersects",
-        "outFields": ("comid,upstreamarea,streamorder"),
+        "outFields": ("comid,vpu,upstreamarea,streamorder"),
         "returnGeometry": "true",
         "orderByFields": "comid",
         "resultRecordCount": _PAGE_SIZE,
@@ -346,6 +346,25 @@ def _stream_order(
     return order if order > 0 else None
 
 
+def _optional_vpu(value) -> int | None:
+    """Keep an explicit three-digit VPU without guessing from the river ID.
+
+    Unusable optional region metadata must not discard a valid nearest reach
+    or its discharge. The regional neighbor map can report the missing VPU.
+    """
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        code = int(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    if not 100 <= code <= 999:
+        return None
+    if isinstance(value, str):
+        return code if value.strip() == str(code) else None
+    return code if value == code else None
+
+
 def _candidate_record(
     river_id: int,
     feature: dict,
@@ -381,6 +400,7 @@ def _candidate_record(
     return {
         "source": "geoglows",
         "river_id": river_id,
+        "vpu": _optional_vpu(attributes.get("vpu")),
         "distance_m": distance_m,
         "upstream_area_km2": (_upstream_area_km2(attributes.get("upstreamarea"))),
         "stream_order": (_stream_order(attributes.get("streamorder"))),

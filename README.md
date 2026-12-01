@@ -2,7 +2,7 @@
 
 **River streamflow time series from public hydrologic model data — through a Python package and command-line interface.**
 
-`streamflow_getter` currently provides two National Water Model (NWM) workflows for the contiguous United States (CONUS): retrospective streamflow and operational forecasts. NRDS and GEOGLOWS adapters are planned, not yet available.
+`streamflow_getter` currently provides two National Water Model (NWM) workflows for the contiguous United States (CONUS): retrospective streamflow and operational forecasts. This development branch also provides an experimental multi-source Python API and notebook for USGS, NWM and GEOGLOWS comparisons. NRDS and a dedicated GEOGLOWS CLI are planned.
 
 > **Project status:** Active development (`0.0.1`). The examples below reflect the implemented CLI; availability and historical compatibility depend on the selected data product.
 
@@ -12,7 +12,8 @@
 |---|---|---|---|
 | NWM retrospective | `nwm` | NWM reach ID or USGS gage | CSV |
 | NWM operational | `nwm-operational` | NWM reach, USGS gage, point, bounding box, or GeoJSON polygon | CSV or Parquet |
-| NRDS / GEOGLOWS | Not implemented | Planned source-specific adapters | — |
+| USGS / NWM / GEOGLOWS comparison | Python `StreamflowClient` | USGS gage or geographic point | Comparison table and versioned export |
+| NRDS / dedicated GEOGLOWS CLI | Not implemented | Planned source-specific commands | — |
 
 ```mermaid
 flowchart LR
@@ -86,6 +87,16 @@ uv run --locked --extra operational --extra parquet \
 Streamflow is reported in cubic meters per second (m³/s). The operational output includes forecast/source metadata; consult the output code for the authoritative column schema. Retrospective output contains `time` (UTC), `feature_id`, and `streamflow`.
 
 ## Documentation
+
+### Multi-source notebook
+
+Use [the package demonstration](examples/streamflow_getter_package_demo.ipynb)
+and its [setup guide](docs/NOTEBOOK_SETUP.md) for the three interactive maps.
+Texas is the default example; the current NWM study uses national CONUS inputs.
+GEOGLOWS streamflow retrieval uses remote services, while the optional neighbor map
+uses the selected river's official VPU and a locally cached regional GeoPackage.
+Changing the USGS station does not restrict queries to Texas. Complete NWM
+study support for Alaska, Hawaii and territories is not established by this notebook.
 
 | Guide | What it covers |
 |---|---|

@@ -76,11 +76,11 @@ class StudyConfiguration:
             geoglows_dir = legacy if legacy.is_dir() else _user_data_dir() / "geoglows"
         return cls(location, settings, geoglows_dir)
 
-    def check(self, *, vpu: int = 715) -> tuple[ResourceStatus, ...]:
-        """Report data availability; only first two resources are core-required."""
+    def check(self, *, vpu: int | str | None = 715) -> tuple[ResourceStatus, ...]:
+        """Report inputs, deferring regional map checks when the VPU is unknown."""
         from streamflow_getter.geoglows.resources import vpu_code
 
-        region = vpu_code(vpu)
+        region = vpu_code(vpu) if vpu is not None else None
         values = self.settings
 
         def status(name: str, value: Any, kind: str, required: bool, guidance: str):
@@ -120,6 +120,8 @@ class StudyConfiguration:
                     "Provide the audited release-matched manifest or remove this setting.",
                 )
             )
+        if region is None:
+            return tuple(items)
         items.extend(
             (
                 status(
@@ -141,7 +143,7 @@ class StudyConfiguration:
         )
         return tuple(items)
 
-    def require_core(self, *, vpu: int = 715) -> None:
+    def require_core(self, *, vpu: int | str | None = 715) -> None:
         """Fail before querying remote sources when core inputs are missing."""
         missing = [
             x for x in self.check(vpu=vpu) if x.required_for_core and not x.present
@@ -152,7 +154,7 @@ class StudyConfiguration:
                 f"Missing core study resources: {details}. See docs/NOTEBOOK_SETUP.md."
             )
 
-    def summary(self, *, vpu: int = 715) -> str:
+    def summary(self, *, vpu: int | str | None = 715) -> str:
         """A human-readable status without displaying secrets or API keys."""
         lines = [f"Configuration: {self.file}"]
         for item in self.check(vpu=vpu):
@@ -162,6 +164,10 @@ class StudyConfiguration:
             )
             if not item.present:
                 lines.append(f"        {item.guidance}")
+        if vpu is None:
+            lines.append(
+                "GEOGLOWS regional map: determined from the selected river after retrieval."
+            )
         return "\n".join(lines)
 
 

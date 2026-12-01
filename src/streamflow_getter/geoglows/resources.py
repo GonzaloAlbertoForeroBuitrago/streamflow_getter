@@ -13,7 +13,9 @@ import json
 import os
 import re
 import shutil
+import sys
 import tempfile
+from time import monotonic
 from datetime import datetime, UTC
 from pathlib import Path, PurePosixPath
 from collections.abc import Sequence
@@ -208,18 +210,47 @@ def discover_streams_geopackage(vpu: int | str = 715, *, filesystem=None) -> str
     return f"s3://{matches[0]}"
 
 
+def _download_progress_callback(total_bytes: int):
+    """Report transfer progress without mixing it with machine-readable stdout."""
+    from fsspec.callbacks import Callback
+
+    last_count = -1
+    last_time = float("-inf")
+
+    def report(_size, count):
+        nonlocal last_count, last_time
+        now = monotonic()
+        if count == last_count:
+            return
+        if count not in (0, total_bytes) and now - last_time < 2:
+            return
+        print(
+            f"GEOGLOWS download: {count / 2**20:.1f} / "
+            f"{total_bytes / 2**20:.1f} MiB ({100 * count / total_bytes:.1f}%)",
+            file=sys.stderr,
+            flush=True,
+        )
+        last_count, last_time = count, now
+
+    callback = Callback(size=total_bytes, hooks={"stderr": report})
+    callback.call()
+    return callback
+
+
 def download_streams_geopackage(
     source_uri: str,
     destination_dir: str | Path,
     *,
     vpu: int | str = 715,
     expected_sha256: str | None = None,
+    progress: bool = False,
 ) -> Path:
     """Opt-in, atomic download from a user-reviewed official S3 object.
 
     The caller must supply the actual object key obtained from the public
     catalog. We deliberately do not guess a bucket subfolder, overwrite an
-    existing file, or download the whole global hydrography dataset.
+    existing file, or download the whole global hydrography dataset. Set
+    ``progress=True`` for periodic byte counts on stderr.
     """
     region = vpu_code(vpu)
     key = _validated_remote_path(source_uri, vpu=region)
@@ -233,6 +264,7 @@ def download_streams_geopackage(
         raise ValueError("expected_sha256 must be a 64-character hex digest")
 
     import s3fs
+    from fsspec.callbacks import Callback
 
     fs = s3fs.S3FileSystem(anon=True)
     remote = fs.info(key)
@@ -251,20 +283,20 @@ def download_streams_geopackage(
     fd, name = tempfile.mkstemp(
         prefix=f".streams_{region}-", suffix=".gpkg", dir=destination
     )
+    os.close(fd)
     temporary = Path(name)
-    count = 0
-    digest = hashlib.sha256()
     try:
-        with os.fdopen(fd, "wb") as dst, fs.open(key, "rb") as src:
-            for block in iter(lambda: src.read(2**20), b""):
-                dst.write(block)
-                digest.update(block)
-                count += len(block)
+        callback = _download_progress_callback(declared) if progress else Callback()
+        # The public s3fs transfer streams a response in bounded chunks when
+        # concurrency is one. Its default S3File read-ahead instead waits for
+        # ~50 MiB before returning the first small read on slow connections.
+        fs.get_file(key, str(temporary), callback=callback, max_concurrency=1)
+        count = temporary.stat().st_size
         if count != declared:
             raise OSError(
                 f"Truncated GEOGLOWS download: received {count}, expected {declared}"
             )
-        checksum = digest.hexdigest()
+        checksum = _sha256(temporary)
         if expected_sha256 and checksum.lower() != expected_sha256.lower():
             raise OSError(
                 "GEOGLOWS source SHA-256 does not match the requested checksum"
@@ -319,6 +351,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     fetch.add_argument(
         "--sha256", help="Optional source-published SHA-256, if available"
     )
+    fetch.add_argument(
+        "--progress", action="store_true", help="Report download progress to stderr"
+    )
     index = commands.add_parser(
         "index", help="Derive topology Parquet from streams_VPU.gpkg"
     )
@@ -329,7 +364,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "fetch":
         path = download_streams_geopackage(
-            args.source_uri, args.directory, vpu=args.vpu, expected_sha256=args.sha256
+            args.source_uri,
+            args.directory,
+            vpu=args.vpu,
+            expected_sha256=args.sha256,
+            progress=args.progress,
         )
     else:
         path = prepare_topology_index(args.gpkg)
