@@ -1,13 +1,13 @@
 # Streamflow Getter — NWM Entire-Network Retrieval and Query Storage
 
-**Project execution plan | Version 1.1 | December 1, 2026**  
-**Status:** G0 source and local-data audit completed; G0 design note drafted; G1 offline contracts next. Remote bulk acquisition, full-array parity, storage benchmarks, and production implementation are not completed.  
-**Working branch:** `feature/nwm-entire-network`  
-**Starting revision:** `c1736f5` (tag `nwm-geoglows-usgs-notebook-2026-12-01`)  
-**Code workspace:** `~/Documents/streamflow_getter`  
-**Independent validation workspace:** `~/streamflow_getter_workspace/streamflow_getter`  
-**Upstream:** `jameshalgren/streamflow_getter` — separate notebook/backend PR #7 (reported under review in the v1.0 plan; status not rechecked).  
-**Lead:** Professor James Halgren; **development contributor:** Gonzalo Alberto Forero Buitrago.  
+**Project execution plan | Version 1.1 | December 1, 2026**\
+**Status:** G0 source and local-data audit completed; G0 design note drafted; G1 offline contracts next. Remote bulk acquisition, full-array parity, storage benchmarks, and production implementation are not completed.\
+**Working branch:** `feature/nwm-entire-network`\
+**Starting revision:** `c1736f5` (tag `nwm-geoglows-usgs-notebook-2026-12-01`)\
+**Code workspace:** `~/Documents/streamflow_getter`\
+**Independent validation workspace:** `~/streamflow_getter_workspace/streamflow_getter`\
+**Upstream:** `jameshalgren/streamflow_getter` — separate notebook/backend PR #7 (reported under review in the v1.0 plan; status not rechecked).\
+**Lead:** Professor James Halgren; **development contributor:** Gonzalo Alberto Forero Buitrago.\
 **Audit evidence:** Terminal outputs from December 1, 2026; local data inspected read-only at commit `c1736f5`.
 
 > **Project rule:** This initiative adds an NWM-specific bulk retrieval and query-storage capability to the existing package. It must not modify the validated NWM–GEOGLOWS–USGS notebook, rewrite existing operational readers, duplicate the reference cache, or claim that model-comparison statistics are part of this phase. Prioritize correctness first, then measure throughput, storage and query latency before selecting defaults.

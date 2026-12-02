@@ -1,9 +1,9 @@
 # Streamflow Getter — NWM Bulk Retrieval: G0 Technical Decision Note
 
-**Status:** G0 architecture and local data audit completed; G1 offline data contracts next  
-**Date:** December 1, 2026  
-**Branch / baseline:** `feature/nwm-entire-network` / `c1736f5`  
-**Target repository destination:** `~/Documents/streamflow_getter/docs/NWM_BULK_DESIGN.md`  
+**Status:** G0 architecture and local data audit completed; G1 offline data contracts next\
+**Date:** December 1, 2026\
+**Branch / baseline:** `feature/nwm-entire-network` / `c1736f5`\
+**Target repository destination:** `~/Documents/streamflow_getter/docs/NWM_BULK_DESIGN.md`\
 **Authority:** Project plan v1.1; existing `docs/ROADMAP.md` remains authoritative.
 
 ## 1. Scope of the decision
