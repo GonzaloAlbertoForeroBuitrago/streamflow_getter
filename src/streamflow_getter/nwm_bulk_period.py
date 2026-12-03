@@ -407,13 +407,20 @@ def run_bulk_period(
     block_rows: int = 16384,
     hdf5_cache_mib: int = 16,
     timeout_seconds: float = 60.0,
+    existing_store_paths: Mapping[str, str | Path] | None = None,
 ) -> PeriodCatalogReceipt:
-    """Execute bounded plan with per-cycle G4b/G4c and all-or-nothing catalog.
+    """Execute a bounded plan using verified stores before staging native data.
 
-    With download_missing=False (DEFAULT), requires existing verified native
-    cycle manifests: cannot make HTTP requests. With explicit opt-in, G4b may
-    fetch missing leads. Partial cycles remain reusable after failures; an
-    incomplete period catalog is never published.
+    ``existing_store_paths`` maps exact date/cycle/product/domain identities to
+    existing, FULLY VERIFIED G4c stores. The store identity, NWM version,
+    forecast initialization and exact requested lead hours must match; unlike
+    a mere filename match, the raw matrix is rehashed before reuse. The
+    standard period_v1 store location is also reused when already verified.
+
+    With download_missing=False (DEFAULT), a cycle without a verified store
+    requires an existing native cycle manifest and cannot issue HTTP requests.
+    Only an explicit download_missing=True permits G4b to retrieve missing
+    leads. A partial failure never publishes a complete period catalog.
     """
     if not isinstance(plan, BulkPeriodPlan) or not plan.cycles:
         raise ValueError("Expected nonempty BulkPeriodPlan")
@@ -423,6 +430,15 @@ def run_bulk_period(
         raise ValueError("Period dates are reversed")
     if type(download_missing) is not bool:
         raise ValueError("download_missing must be bool")
+    if existing_store_paths is None:
+        existing = {}
+    elif isinstance(existing_store_paths, Mapping):
+        existing = dict(existing_store_paths)
+        if (any(type(key) is not str or not key for key in existing)
+                or any(not isinstance(value, (str, Path)) for value in existing.values())):
+            raise ValueError("existing_store_paths must map cycle identity strings to store paths")
+    else:
+        raise TypeError("existing_store_paths must be an identity-to-store-path mapping")
     for name, value in (("chunk_rows", chunk_rows), ("block_rows", block_rows), ("hdf5_cache_mib", hdf5_cache_mib)):
         if type(value) is not int or value < 1:
             raise ValueError(f"{name} must be a positive integer")
@@ -454,14 +470,45 @@ def run_bulk_period(
         cycle_manifest = native / f"cycle_f{item.lead_hours[0]:03d}_f{item.lead_hours[-1]:03d}.manifest.json"
         locations.append((item, native, store_path, cycle_manifest))
 
-    if not download_missing:
-        unavailable = [str(cycle_manifest) for _, _, _, cycle_manifest in locations if
-                       cycle_manifest.is_symlink() or not cycle_manifest.is_file()]
-        if unavailable:
-            raise FileNotFoundError("Missing verified native cycle manifest (network disabled): " + "; ".join(unavailable))
+    unknown_keys = set(existing) - identities
+    if unknown_keys:
+        raise ValueError("Existing stores supplied for unrequested cycles: " + ", ".join(sorted(unknown_keys)))
+
+    def check_reused_store(item: PeriodCyclePlan, path: Path) -> None:
+        if path.is_symlink():
+            raise ValueError(f"Refusing symlinked existing store: {path}")
+        record = _store_record(path, verify_full_matrix=True)
+        if (record["identity"] != item.identity
+                or record["nwm_version"] != "v" + item.version
+                or tuple(record["lead_hours"]) != item.lead_hours
+                or record["forecast_init_utc"] != item.forecast_init_utc):
+            raise ValueError(f"Existing store does not match requested cycle/version/leads: {item.identity}")
+
+    # Validate ALL provided/reusable stores and all offline native prerequisites
+    # before any source access, ingestion, or catalog publication.
+    to_reuse: dict[str, Path] = {}
+    unavailable = []
+    for item, native, store_path, cycle_manifest in locations:
+        if item.identity in existing:
+            candidate = Path(existing[item.identity]).expanduser().absolute()
+            check_reused_store(item, candidate)
+            to_reuse[item.identity] = candidate
+        elif store_path.exists() or store_path.is_symlink():
+            check_reused_store(item, store_path)
+            to_reuse[item.identity] = store_path
+        elif (not download_missing and
+              (cycle_manifest.is_symlink() or not cycle_manifest.is_file())):
+            unavailable.append(str(cycle_manifest))
+    if unavailable:
+        raise FileNotFoundError("Missing verified store/native manifest (network disabled): " + "; ".join(unavailable))
+    if len({str(path) for path in to_reuse.values()}) != len(to_reuse):
+        raise ValueError("One existing store path was supplied for multiple forecast cycles")
 
     produced = []
     for item, native, store_path, cycle_manifest in locations:
+        if item.identity in to_reuse:
+            produced.append(to_reuse[item.identity])
+            continue
         config = ForecastConfig(date=item.date, cycle=item.cycle, product=item.product, domain=item.domain)
         if download_missing:
             receipt = stage_native_bulk_cycle(
@@ -477,7 +524,8 @@ def run_bulk_period(
         verified = _store_record(store_receipt.path, verify_full_matrix=False)
         if (verified["identity"] != item.identity
                 or verified["nwm_version"] != "v" + item.version
-                or tuple(verified["lead_hours"]) != item.lead_hours):
+                or tuple(verified["lead_hours"]) != item.lead_hours
+                or verified["forecast_init_utc"] != item.forecast_init_utc):
             raise ValueError("Produced G4c store does not match requested period plan")
         produced.append(store_receipt.path)
     requested_keys = ";".join(item.identity for item in plan.cycles)

@@ -283,6 +283,7 @@ def synthetic_store_record(path, *, verify_full_matrix):
         "identity": f"{path.parts[-3]}/{path.parts[-2]}/{path.parts[-4]}/{path.parts[-5]}",
         "nwm_version": "v3.0",
         "lead_hours": [1, 2] if "test_run_period_reuses" in str(path) else [1],
+        "forecast_init_utc": f"{path.parts[-3]}T{path.parts[-2][1:3]}:00:00Z",
     }
 
 
