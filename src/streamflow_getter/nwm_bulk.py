@@ -175,6 +175,8 @@ def stage_native_bulk_lead(
         raise ValueError("timeout_seconds must be positive")
 
     destination_dir = Path(destination_dir).expanduser()
+    if destination_dir.is_symlink():
+        raise ValueError("Refusing symlinked native bulk destination directory")
     path = destination_dir / source.filename
     manifest = destination_dir / f"{source.filename}.manifest.json"
     existing = _existing_receipt(path, manifest, source, expected_sha256)
