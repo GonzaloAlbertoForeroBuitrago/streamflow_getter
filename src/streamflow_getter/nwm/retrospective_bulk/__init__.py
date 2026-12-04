@@ -1,9 +1,9 @@
-"""NWM v3.0 retrospective planning and local native-Zarr assembly.
+"""NWM v3.0 CONUS retrospective streamflow acquisition and local Zarr assembly.
 
-R2a: audited-source time planning and read-only catalog.
-R2b: verify previously published blocks, locally hard-link compressed native
-chunks into a *private* global staging area; publish only after full coverage.
-Neither module downloads NOAA data or runs model comparisons.
+Provides source-pinned planning, metadata-only size inventories, bounded native
+compressed transfers, resumable whole-archive acquisition, and verified global
+publication. All downloads are explicit. Original integer encoding, time and
+feature coordinates are preserved. Model comparison is outside this module.
 """
 
 from .catalog import CatalogEntry, inspect_local_catalog
@@ -97,4 +97,30 @@ __all__ += [
     "execute_retrospective_run",
     "prepare_retrospective_run",
     "validate_runner_limits",
+]
+
+from .inventory import (
+    ArchiveInventory,
+    inspect_archive_inventory,
+    validate_block_against_inventory,
+)
+from .archive import (
+    ArchiveLimits,
+    ArchivePreflight,
+    ArchiveResult,
+    execute_retrospective_archive,
+    prepare_retrospective_archive,
+)
+from .materialize import verify_imported_blocks
+
+__all__ += [
+    "ArchiveInventory",
+    "ArchiveLimits",
+    "ArchivePreflight",
+    "ArchiveResult",
+    "execute_retrospective_archive",
+    "inspect_archive_inventory",
+    "prepare_retrospective_archive",
+    "validate_block_against_inventory",
+    "verify_imported_blocks",
 ]

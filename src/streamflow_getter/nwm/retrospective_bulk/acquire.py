@@ -167,6 +167,12 @@ def _etag(info: Mapping[str, Any]) -> str:
 
 
 def _object_info(fs: Any, source_key: str) -> tuple[int, str]:
+    # S3 listings populate s3fs's metadata cache. In particular, the check
+    # following a transfer must observe the source again instead of reusing
+    # the ETag/size from preflight. Small filesystem adapters need not cache.
+    invalidate = getattr(fs, "invalidate_cache", None)
+    if callable(invalidate):
+        invalidate(source_key)
     info = fs.info(source_key)
     size = int(info["size"])
     if not 0 < size <= _MAX_OBJECT_BYTES:
@@ -431,6 +437,23 @@ def acquire_native_time_block(
             _directory(stage)
         else:
             stage.mkdir()
+        complete_manifest = stage / "_source_manifest.json"
+        if complete_manifest.exists() or complete_manifest.is_symlink():
+            # A process may stop after writing the complete manifest but
+            # before renaming the stage. Its counters describe that earlier
+            # acquisition attempt; rewriting them as this attempt's reused
+            # counts would create a false metadata conflict. Revalidate the
+            # exact planned objects and scientific contract, then publish the
+            # existing bytes and manifest unchanged.
+            _verify_published(plan, stage)
+            _validate_flow_samples(stage, plan)
+            if final.exists() or final.is_symlink():
+                raise RuntimeError("Destination appeared during publication; refusing to replace it")
+            os.rename(stage, final)
+            return DownloadResult(
+                final, 0, len(plan.objects), plan.compressed_bytes, False,
+                time.monotonic() - started,
+            )
         # Conservative requirement: enough free space for one complete block,
         # even if some chunks in .partial are already verified.
         headroom = int(1.2 * plan.compressed_bytes) + 256 * _MIB

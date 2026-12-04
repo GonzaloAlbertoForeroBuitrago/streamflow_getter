@@ -19,10 +19,11 @@ import os
 import re
 import stat
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import numpy as np
 
@@ -103,7 +104,7 @@ def _read_json(path: Path, *, limit: int = _MAX_JSON_BYTES) -> tuple[dict[str, A
     data = path.read_bytes()
     value = json.loads(data)
     if not isinstance(value, dict):
-        raise RuntimeError(f"JSON object expected: {path}")
+        raise RuntimeError(f"JSON object expected: {path}")  # noqa: TRY004 - invalid file contents
     return value, data
 
 
@@ -162,6 +163,8 @@ def _native_descriptor_check(metadata: Mapping[str, Any], hours: int, layout: _L
     fa = metadata["streamflow/.zattrs"]
     ta = metadata["time/.zattrs"]
     ia = metadata["feature_id/.zattrs"]
+    if not all(isinstance(item, dict) for item in (flow, clock, ids, fa, ta, ia, metadata[".zattrs"])):
+        raise RuntimeError("Zarr array descriptors and attributes must be JSON objects")
     for desc in (flow, clock, ids):
         if (
             desc.get("zarr_format") != 2
@@ -179,9 +182,11 @@ def _native_descriptor_check(metadata: Mapping[str, Any], hours: int, layout: _L
         and clock.get("shape") == [hours]
         and clock.get("chunks") == [layout.time_chunk]
         and clock.get("dtype") == "<i8"
+        and clock.get("fill_value") is None
         and ids.get("shape") == [layout.reaches]
         and ids.get("chunks") == [layout.reaches]
         and ids.get("dtype") == "<i8"
+        and ids.get("fill_value") is None
         and fa.get("_ARRAY_DIMENSIONS") == ["time", "feature_id"]
         and fa.get("missing_value") == -999900
         and fa.get("units") == "m3 s-1"
@@ -261,7 +266,7 @@ def verify_r1b_block(path: str | Path) -> VerifiedBlock:
     for local_key in _expected_names(layout):
         record = objects[local_key]
         if not isinstance(record, dict):
-            raise RuntimeError(f"Invalid source receipt: {local_key}")
+            raise RuntimeError(f"Invalid source receipt: {local_key}")  # noqa: TRY004 - invalid file contents
         source_key = (
             f"{layout.source_root}/streamflow/{index}.{local_key.split('.')[-1]}"
             if local_key.startswith("streamflow/")
@@ -331,15 +336,31 @@ def _read_stage_profile(stage: Path) -> dict[str, Any]:
     profile, _ = _read_json(stage / "_assembly_profile.json")
     if profile.get("source_metadata_sha256") != _NWM30.source_metadata_sha:
         raise RuntimeError("Global staging source metadata identity mismatch")
-    if profile.get("global_name") != GLOBAL_NAME or profile.get("required_blocks") != _NWM30.time_blocks:
+    if (
+        profile.get("status") != "incomplete"
+        or profile.get("global_name") != GLOBAL_NAME
+        or type(profile.get("required_blocks")) is not int
+        or profile.get("required_blocks") != _NWM30.time_blocks
+    ):
         raise RuntimeError("Global staging layout mismatch")
     metadata, _ = _read_json(stage / "_planned_zmetadata.json")
-    if metadata.get("metadata", {}).get("streamflow/.zarray", {}).get("shape") != [
-        _NWM30.hours, _NWM30.reaches
-    ]:
-        raise RuntimeError("Global stage metadata plan shape mismatch")
+    _validate_global_metadata(metadata)
+    # Earlier R2b checkpoints did not record this digest. They remain readable
+    # after the complete scientific descriptor check above; all new stages bind
+    # the complete planned metadata, including descriptive attributes.
+    digest = profile.get("planned_metadata_sha256")
+    if digest is not None and digest != hashlib.sha256(_json_bytes(metadata)).hexdigest():
+        raise RuntimeError("Global planned metadata SHA-256 mismatch")
     return metadata
 
+
+def _validate_global_metadata(metadata: Mapping[str, Any]) -> None:
+    if (
+        metadata.get("zarr_consolidated_format") != 1
+        or not isinstance(metadata.get("metadata"), dict)
+    ):
+        raise RuntimeError("Expected complete consolidated global Zarr v2 metadata")
+    _native_descriptor_check(metadata["metadata"], _NWM30.hours, _NWM30)
 
 
 
@@ -347,6 +368,7 @@ def _check_published_manifest(final: Path) -> None:
     """Presence/schema check only; not a substitute for finalization hash scanning."""
     record, _ = _read_json(final / "_complete_manifest.json")
     zmeta, _ = _read_json(final / ".zmetadata")
+    _validate_global_metadata(zmeta)
     if not (
         record.get("status") == "complete"
         and record.get("source_root") == f"s3://{_NWM30.source_root}"
@@ -360,6 +382,9 @@ def _check_published_manifest(final: Path) -> None:
         ]
     ):
         raise RuntimeError("Published Zarr completion manifest/metadata mismatches audited NWM")
+    digest = record.get("zmetadata_sha256")
+    if digest is not None and digest != hashlib.sha256(_json_bytes(zmeta)).hexdigest():
+        raise RuntimeError("Published Zarr metadata SHA-256 mismatch")
 
 def inspect_assembly(destination_parent: str | Path) -> AssemblyStatus:
     """Read only receipt count/status; not a substitute for checksum auditing."""
@@ -439,20 +464,42 @@ def _receipt_path(stage: Path, index: int) -> Path:
     return stage / "_block_receipts" / f"{index:04d}.json"
 
 
-def _verify_global_receipt(stage: Path, record: Mapping[str, Any]) -> None:
+def _verify_global_receipt(
+    stage: Path, record: Mapping[str, Any], *, expected_index: int | None = None,
+) -> None:
     items = record.get("objects")
     if not isinstance(items, dict):
-        raise RuntimeError("Invalid global block receipt contents")
+        raise RuntimeError("Invalid global block receipt contents")  # noqa: TRY004 - invalid file contents
     index = record.get("time_chunk_index")
+    manifest_sha = record.get("source_manifest_sha256")
+    if (
+        type(index) is not int
+        or not 0 <= index < _NWM30.time_blocks
+        or (expected_index is not None and index != expected_index)
+        or record.get("status") != "verified"
+        or record.get("source_metadata_sha256") != _NWM30.source_metadata_sha
+        or not isinstance(manifest_sha, str)
+        or not _SHA.fullmatch(manifest_sha)
+        or type(record.get("hours")) is not int
+    ):
+        raise RuntimeError("Global block receipt source, time index, or provenance mismatch")
     expected = {
         f"streamflow/{index}.{r}" for r in range(_NWM30.reach_blocks)
     } | {f"time/{index}", "feature_id/0"}
     if set(items) != expected or _NWM30.hours_in(index) != record.get("hours"):
         raise RuntimeError("Global block receipt inventory or time index mismatch")
     for relative, data in items.items():
-        if not isinstance(data, dict) or set(data) != {"sha256", "bytes"}:
+        if (
+            not isinstance(data, dict)
+            or set(data) != {"sha256", "bytes"}
+            or type(data.get("bytes")) is not int
+            or not 0 < data["bytes"] <= _MAX_CHUNK_BYTES
+            or not isinstance(data.get("sha256"), str)
+            or not _SHA.fullmatch(data["sha256"])
+        ):
             raise RuntimeError("Invalid global object receipt schema")
         path = stage / relative
+        _check_directory(path.parent)
         _check_regular_file(path)
         if path.stat().st_size != data["bytes"] or _hash_file(path) != data["sha256"]:
             raise RuntimeError(f"Global compressed bytes altered: {relative}")
@@ -491,6 +538,7 @@ def import_verified_r1b_block(source_block: str | Path, destination_parent: str 
                 "global_name": GLOBAL_NAME,
                 "source_metadata_sha256": _NWM30.source_metadata_sha,
                 "required_blocks": _NWM30.time_blocks,
+                "planned_metadata_sha256": hashlib.sha256(_json_bytes(verified.global_metadata)).hexdigest(),
             }))
             _write_new(stage / "_planned_zmetadata.json", _json_bytes(verified.global_metadata))
         else:
@@ -512,7 +560,7 @@ def import_verified_r1b_block(source_block: str | Path, destination_parent: str 
             previous, _ = _read_json(existing_receipt)
             if previous != record:
                 raise RuntimeError("Existing time-block receipt differs from verified input")
-            _verify_global_receipt(stage, previous)
+            _verify_global_receipt(stage, previous, expected_index=verified.index)
         else:
             if verified.source_path.stat().st_dev != stage.stat().st_dev:
                 raise RuntimeError("Source and assembly reside on different filesystems; hardlink not possible")
@@ -525,7 +573,7 @@ def import_verified_r1b_block(source_block: str | Path, destination_parent: str 
                     else "feature_id/0"
                 )
                 _link_verified(verified.source_path / local, stage / relative, data)
-            _verify_global_receipt(stage, record)
+            _verify_global_receipt(stage, record, expected_index=verified.index)
             _write_new(existing_receipt, _json_bytes(record))
         return inspect_assembly_unlocked(parent)
     finally:
@@ -543,12 +591,48 @@ def inspect_assembly_unlocked(parent: Path) -> AssemblyStatus:
         return AssemblyStatus(0, _NWM30.time_blocks, stage, final, False)
     _check_directory(stage)
     _read_stage_profile(stage)
-    entries = list((stage / "_block_receipts").iterdir())
+    receipts_dir = stage / "_block_receipts"
+    _check_directory(receipts_dir)
+    entries = list(receipts_dir.iterdir())
     for entry in entries:
         _check_regular_file(entry)
         if not re.fullmatch(r"\d{4}\.json", entry.name) or int(entry.name[:4]) >= _NWM30.time_blocks:
             raise RuntimeError("Unexpected global receipt entry")
     return AssemblyStatus(len(entries), _NWM30.time_blocks, stage, final, False)
+
+
+def verify_imported_blocks(destination_parent: str | Path) -> tuple[int, ...]:
+    """Rehash all imported checkpoints without downloading or changing files.
+
+    The receipt filename must agree with its embedded source time-block index.
+    This audit verifies recorded compressed-byte hashes and scientific metadata;
+    it does not fetch independent NOAA hashes or re-decode every flow chunk.
+    Call while holding the runner lock and do not run another assembler writer.
+    """
+    status = inspect_assembly(destination_parent)
+    if status.completed_blocks == 0:
+        return ()
+    root = status.output_path if status.published else status.staging_path
+    receipts = root / "_block_receipts"
+    _check_directory(receipts)
+    entries = sorted(receipts.iterdir())
+    checked: list[int] = []
+    feature_record = None
+    for entry in entries:
+        _check_regular_file(entry)
+        if not re.fullmatch(r"\d{4}\.json", entry.name):
+            raise RuntimeError("Unexpected global receipt entry")
+        index = int(entry.name[:4])
+        record, _ = _read_json(entry, limit=32 * 1024)
+        _verify_global_receipt(root, record, expected_index=index)
+        current = record["objects"]["feature_id/0"]
+        if feature_record is not None and current != feature_record:
+            raise RuntimeError("Global feature_id changed between time blocks")
+        feature_record = current
+        checked.append(index)
+    if status.published and tuple(checked) != tuple(range(_NWM30.time_blocks)):
+        raise RuntimeError("Published global block receipt inventory is incomplete")
+    return tuple(checked)
 
 
 def finalize_full_retrospective(destination_parent: str | Path) -> AssemblyStatus:
@@ -564,7 +648,7 @@ def finalize_full_retrospective(destination_parent: str | Path) -> AssemblyStatu
         global_meta = _read_stage_profile(stage)
         receipts = stage / "_block_receipts"
         _check_directory(receipts)
-        existing = set(p.name for p in receipts.iterdir())
+        existing = {p.name for p in receipts.iterdir()}
         expected = {f"{index:04d}.json" for index in range(_NWM30.time_blocks)}
         if existing != expected:
             raise RuntimeError(
@@ -579,7 +663,7 @@ def finalize_full_retrospective(destination_parent: str | Path) -> AssemblyStatu
                 or receipt.get("status") != "verified"
             ):
                 raise RuntimeError("Incompatible global time-block manifest")
-            _verify_global_receipt(stage, receipt)
+            _verify_global_receipt(stage, receipt, expected_index=index)
             current = receipt["objects"]["feature_id/0"]
             if feature_record is not None and current != feature_record:
                 raise RuntimeError("Global feature_id changed between time blocks")
@@ -597,6 +681,7 @@ def finalize_full_retrospective(destination_parent: str | Path) -> AssemblyStatu
             "shape": [_NWM30.hours, _NWM30.reaches],
             "time_chunks": _NWM30.time_blocks,
             "reach_chunks": _NWM30.reach_blocks,
+            "zmetadata_sha256": hashlib.sha256(_json_bytes(global_meta)).hexdigest(),
             "scientific_values": "native int32 with original NOAA scale_factor and fill_value",
         }))
         # A Zarr reader must not see an unfinished global array as published.
