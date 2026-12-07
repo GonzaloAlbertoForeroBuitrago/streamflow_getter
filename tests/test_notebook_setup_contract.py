@@ -11,8 +11,23 @@ def test_official_notebook_is_clean_and_portable():
     path = repo / "examples/streamflow_getter_package_demo.ipynb"
     notebook = nbformat.read(path, as_version=4)
     nbformat.validate(notebook)
-    assert len(notebook.cells) == 35
-    assert notebook.cells[2].id == "quickstart-smoke"
+    required_cells = {
+        "quickstart-smoke",
+        "session-setup",
+        "research-settings",
+        "init-backend",
+        "reference-retrieve",
+        "retro-r4-download",
+        "retro-r4-open",
+        "retro-r4-query",
+        "retro-r4-plot",
+        "history-download",
+        "history-query",
+        "history-plot",
+    }
+    identifiers = [cell.id for cell in notebook.cells]
+    assert len(identifiers) == len(set(identifiers))
+    assert required_cells <= set(identifiers)
     assert not any(
         c.get("outputs") or c.get("execution_count") is not None
         for c in notebook.cells
@@ -23,6 +38,7 @@ def test_official_notebook_is_clean_and_portable():
     assert "/Users/gonzalo/" not in markdown
     assert "docs/NOTEBOOK_SETUP.md" in markdown
     code = "\n".join(c.source for c in notebook.cells if c.cell_type == "code")
+    assert "/Users/gonzalo/" not in code
     for item in (
         "StudyConfiguration",
         "prepare_topology_index",
@@ -51,3 +67,12 @@ def test_map_cells_remain_consecutive_and_diagnostics_preserved():
         "e6-offline",
     ):
         assert cell_id in cells
+    assert (
+        cells["retro-r4-download"]
+        < cells["retro-r4-open"]
+        < cells["retro-r4-query"]
+        < cells["retro-r4-plot"]
+        < cells["history-download"]
+        < cells["history-query"]
+        < cells["history-plot"]
+    )
