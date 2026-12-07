@@ -11,6 +11,7 @@ storage or reach queries; those belong to subsequent G4/G5 increments.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from collections.abc import Callable
 from datetime import UTC, datetime
 import hashlib
 import json
@@ -59,7 +60,10 @@ class NativeBulkReceipt:
 
 
 def plan_native_bulk_leads(
-    config: ForecastConfig, *, start_hour: int = 1, end_hour: int = 1,
+    config: ForecastConfig,
+    *,
+    start_hour: int = 1,
+    end_hour: int = 1,
 ) -> tuple[NativeBulkSource, ...]:
     """Plan one or more forecast leads without network access or data reads.
 
@@ -78,16 +82,18 @@ def plan_native_bulk_leads(
         source = resolve_operational_source(config, hour)
         if source["source_product"] != config.product or source["lead_hour"] != hour:
             raise ValueError("Resolved source identity disagrees with the request")
-        results.append(NativeBulkSource(
-            forecast_date=config.date,
-            forecast_cycle=config.cycle,
-            product=config.product,
-            domain=config.domain,
-            lead_hour=hour,
-            filename=source["filename"],
-            native_url=source["native_url"],
-            expected_nwm_version=version,
-        ))
+        results.append(
+            NativeBulkSource(
+                forecast_date=config.date,
+                forecast_cycle=config.cycle,
+                product=config.product,
+                domain=config.domain,
+                lead_hour=hour,
+                filename=source["filename"],
+                native_url=source["native_url"],
+                expected_nwm_version=version,
+            )
+        )
     return tuple(results)
 
 
@@ -110,13 +116,21 @@ def _validate_native_source(path: Path, source: NativeBulkSource) -> dict[str, A
         domain=source.domain,
     )
     with xr.open_dataset(
-        path, engine="h5netcdf", decode_cf=False, mask_and_scale=False, cache=False,
+        path,
+        engine="h5netcdf",
+        decode_cf=False,
+        mask_and_scale=False,
+        cache=False,
     ) as ds:
         contract = inspect_native_channel_dataset(ds)
         if contract.nwm_version.removeprefix("v") != source.expected_nwm_version:
-            raise ValueError("Native NWM version disagrees with expected operational version")
+            raise ValueError(
+                "Native NWM version disagrees with expected operational version"
+            )
         if ds.attrs.get("model_configuration") != source.product:
-            raise ValueError("Native model configuration disagrees with requested product")
+            raise ValueError(
+                "Native model configuration disagrees with requested product"
+            )
         if ds.attrs.get("model_output_type") != config.spec.channel_family:
             raise ValueError("Native channel family disagrees with requested product")
         epoch = np.datetime64("1970-01-01T00:00:00", "m")
@@ -126,30 +140,47 @@ def _validate_native_source(path: Path, source: NativeBulkSource) -> dict[str, A
     return asdict(contract)
 
 
-def _existing_receipt(path: Path, manifest: Path, source: NativeBulkSource,
-                      expected_sha256: str | None) -> NativeBulkReceipt | None:
+def _existing_receipt(
+    path: Path, manifest: Path, source: NativeBulkSource, expected_sha256: str | None
+) -> NativeBulkReceipt | None:
     if path.is_symlink() or manifest.is_symlink():
         raise FileExistsError("Refusing to reuse a symlinked destination or manifest")
     if not path.exists() and not manifest.exists():
         return None
     if not path.is_file() or not manifest.is_file():
-        raise FileExistsError("Existing destination/manifest is incomplete; manual review required")
+        raise FileExistsError(
+            "Existing destination/manifest is incomplete; manual review required"
+        )
     try:
         record = json.loads(manifest.read_text())
     except (ValueError, OSError) as exc:
         raise FileExistsError("Cannot verify existing manifest") from exc
     if record.get("source") != asdict(source) or record.get("status") != "VERIFIED":
-        raise FileExistsError("Existing file has different source identity or invalid manifest")
+        raise FileExistsError(
+            "Existing file has different source identity or invalid manifest"
+        )
     size = record.get("size_bytes")
     digest = record.get("sha256")
-    if (not isinstance(size, int) or isinstance(size, bool) or size <= 0 or
-            not isinstance(digest, str) or not _SHA256.fullmatch(digest) or
-            path.stat().st_size != size or _sha256_file(path) != digest or
-            (expected_sha256 is not None and digest != expected_sha256)):
+    if (
+        not isinstance(size, int)
+        or isinstance(size, bool)
+        or size <= 0
+        or not isinstance(digest, str)
+        or not _SHA256.fullmatch(digest)
+        or path.stat().st_size != size
+        or _sha256_file(path) != digest
+        or (expected_sha256 is not None and digest != expected_sha256)
+    ):
         raise FileExistsError("Existing local file failed size or SHA-256 check")
-    return NativeBulkReceipt("reused_local_only", path, manifest, size, digest,
-                             str(record.get("generation", "")),
-                             str(record.get("etag", "")))
+    return NativeBulkReceipt(
+        "reused_local_only",
+        path,
+        manifest,
+        size,
+        digest,
+        str(record.get("generation", "")),
+        str(record.get("etag", "")),
+    )
 
 
 def stage_native_bulk_lead(
@@ -167,9 +198,10 @@ def stage_native_bulk_lead(
     Manifest publication follows data publication; a crash between them leaves
     an incomplete state that must be resolved by a later recovery feature.
     """
-    source, = plan_native_bulk_leads(config, start_hour=hour, end_hour=hour)
-    if expected_sha256 is not None and (not isinstance(expected_sha256, str)
-                                           or not _SHA256.fullmatch(expected_sha256)):
+    (source,) = plan_native_bulk_leads(config, start_hour=hour, end_hour=hour)
+    if expected_sha256 is not None and (
+        not isinstance(expected_sha256, str) or not _SHA256.fullmatch(expected_sha256)
+    ):
         raise ValueError("expected_sha256 must be a lowercase 64-digit SHA-256")
     if isinstance(timeout_seconds, bool) or timeout_seconds <= 0:
         raise ValueError("timeout_seconds must be positive")
@@ -184,60 +216,138 @@ def stage_native_bulk_lead(
         return existing
     destination_dir.mkdir(parents=True, exist_ok=True)
 
+    return _stage_native_file(
+        path,
+        manifest,
+        request_url=source.native_url,
+        source_record=asdict(source),
+        validate_source=lambda candidate: _validate_native_source(candidate, source),
+        expected_sha256=expected_sha256,
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def _checked_response_metadata(
+    response,
+    *,
+    request_url: str,
+    expected_generation: str | None,
+    expected_size_bytes: int | None,
+    expected_etag: str | None,
+) -> tuple[int, dict[str, str]]:
+    """Check transfer identity before reading any native payload bytes."""
+    if response.status != 200:
+        raise OSError(f"Unexpected HTTP status: {response.status}")
+    if response.headers.get("Content-Encoding", "identity").lower() != "identity":
+        raise OSError("Compressed HTTP transfer encoding is unsupported")
+    generation = response.headers.get("x-goog-generation")
+    if not generation:
+        raise OSError("Remote response lacks GCS object generation")
+    content_length = response.headers.get("Content-Length")
+    if not content_length or not content_length.isdigit() or int(content_length) <= 0:
+        raise OSError("Remote response lacks valid Content-Length")
+    declared = int(content_length)
+    etag = response.headers.get("ETag", "")
+    if expected_generation is not None:
+        if generation != expected_generation:
+            raise ValueError("Remote GCS generation differs from source snapshot")
+        if response.geturl() != request_url:
+            raise ValueError("Remote response URL differs from the pinned source URL")
+    if expected_size_bytes is not None and declared != expected_size_bytes:
+        raise ValueError("Remote Content-Length differs from source snapshot")
+    if expected_etag is not None and etag != expected_etag:
+        raise ValueError("Remote ETag differs from source snapshot")
+    return declared, {"generation": generation, "etag": etag}
+
+
+def _copy_native_payload(response, output, declared: int) -> tuple[int, str]:
+    """Copy and hash the response with the existing 1 MiB memory bound."""
+    digest = hashlib.sha256()
+    received = 0
+    while True:
+        block = response.read(_BLOCK_SIZE)
+        if not block:
+            break
+        if not isinstance(block, (bytes, bytearray, memoryview)):
+            raise TypeError("HTTP stream returned non-bytes data")
+        received += len(block)
+        if received > declared:
+            raise ValueError("Downloaded response exceeds declared source size")
+        output.write(block)
+        digest.update(block)
+    return received, digest.hexdigest()
+
+
+def _stage_native_file(
+    path: Path,
+    manifest: Path,
+    *,
+    request_url: str,
+    source_record: dict[str, Any],
+    validate_source: Callable[[Path], dict[str, Any]],
+    expected_sha256: str | None = None,
+    timeout_seconds: float = 60.0,
+    expected_generation: str | None = None,
+    expected_size_bytes: int | None = None,
+    expected_etag: str | None = None,
+    manifest_metadata: dict[str, Any] | None = None,
+) -> NativeBulkReceipt:
+    """Shared bounded transfer and exclusive publication for validated callers.
+
+    The caller validates identities, destination and any local reuse before
+    invoking this helper. Optional snapshot fields bind a transfer to remote
+    metadata observed during preflight. Existing forecast callers retain their
+    original receipt and validation contract.
+    """
+    destination_dir = path.parent
+
     temp_path: Path | None = None
     temp_manifest: Path | None = None
     try:
-        fd, name = tempfile.mkstemp(prefix=f".{source.filename}.",
-                                    suffix=".part", dir=destination_dir)
+        fd, name = tempfile.mkstemp(
+            prefix=f".{path.name}.", suffix=".part", dir=destination_dir
+        )
         temp_path = Path(name)
-        digest = hashlib.sha256()
-        received = 0
         response_meta = {}
-        request = Request(source.native_url, headers={
-            "User-Agent": "streamflow-getter-nwm-bulk-g4a",
-            "Accept-Encoding": "identity",
-        })
-        with os.fdopen(fd, "wb") as output, urlopen(request, timeout=timeout_seconds) as response:
-            if response.status != 200:
-                raise OSError(f"Unexpected HTTP status: {response.status}")
-            if response.headers.get("Content-Encoding", "identity").lower() != "identity":
-                raise OSError("Compressed HTTP transfer encoding is unsupported")
-            generation = response.headers.get("x-goog-generation")
-            if not generation:
-                raise OSError("Remote response lacks GCS object generation")
-            content_length = response.headers.get("Content-Length")
-            if not content_length or not content_length.isdigit() or int(content_length) <= 0:
-                raise OSError("Remote response lacks valid Content-Length")
-            declared = int(content_length)
-            response_meta = {"generation": generation,
-                             "etag": response.headers.get("ETag", "")}
-            while True:
-                block = response.read(_BLOCK_SIZE)
-                if not block:
-                    break
-                if not isinstance(block, (bytes, bytearray, memoryview)):
-                    raise TypeError("HTTP stream returned non-bytes data")
-                received += len(block)
-                if received > declared:
-                    raise ValueError("Downloaded response exceeds declared source size")
-                output.write(block)
-                digest.update(block)
+        request = Request(
+            request_url,
+            headers={
+                "User-Agent": "streamflow-getter-nwm-bulk-g4a",
+                "Accept-Encoding": "identity",
+            },
+        )
+        with (
+            os.fdopen(fd, "wb") as output,
+            urlopen(request, timeout=timeout_seconds) as response,
+        ):
+            declared, response_meta = _checked_response_metadata(
+                response,
+                request_url=request_url,
+                expected_generation=expected_generation,
+                expected_size_bytes=expected_size_bytes,
+                expected_etag=expected_etag,
+            )
+            received, file_hash = _copy_native_payload(response, output, declared)
             output.flush()
             os.fsync(output.fileno())
         if received != declared:
             raise ValueError("Downloaded response is shorter than declared source size")
-        file_hash = digest.hexdigest()
         if expected_sha256 is not None and file_hash != expected_sha256:
             raise ValueError("Downloaded SHA-256 disagrees with expected source hash")
-        contract = _validate_native_source(temp_path, source)
+        contract = validate_source(temp_path)
         receipt_data = {
-            "schema": 1, "status": "VERIFIED", "source": asdict(source),
-            "size_bytes": received, "sha256": file_hash,
-            **response_meta, "contract": contract,
+            **(manifest_metadata or {}),
+            "schema": 1,
+            "status": "VERIFIED",
+            "source": source_record,
+            "size_bytes": received,
+            "sha256": file_hash,
+            **response_meta,
+            "contract": contract,
             "verified_at_utc": datetime.now(UTC).isoformat(),
         }
         manifest_fd, manifest_name = tempfile.mkstemp(
-            prefix=f".{source.filename}.", suffix=".manifest.part", dir=destination_dir
+            prefix=f".{path.name}.", suffix=".manifest.part", dir=destination_dir
         )
         temp_manifest = Path(manifest_name)
         with os.fdopen(manifest_fd, "w", encoding="utf-8") as output:
@@ -248,13 +358,24 @@ def stage_native_bulk_lead(
         try:
             os.link(temp_path, path)
         except FileExistsError as exc:
-            raise FileExistsError("Existing native destination was not overwritten") from exc
+            raise FileExistsError(
+                "Existing native destination was not overwritten"
+            ) from exc
         try:
             os.link(temp_manifest, manifest)
         except FileExistsError as exc:
-            raise FileExistsError("Existing native manifest was not overwritten") from exc
-        return NativeBulkReceipt("published", path, manifest, received, file_hash,
-                                 response_meta["generation"], response_meta["etag"])
+            raise FileExistsError(
+                "Existing native manifest was not overwritten"
+            ) from exc
+        return NativeBulkReceipt(
+            "published",
+            path,
+            manifest,
+            received,
+            file_hash,
+            response_meta["generation"],
+            response_meta["etag"],
+        )
     finally:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)

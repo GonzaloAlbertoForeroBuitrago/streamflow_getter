@@ -1,0 +1,542 @@
+{
+  "baseline_commit": "8b09cd961af8fca39a993321e40019b4c8c312dd",
+  "continuation_zarr_written": false,
+  "initial_bridge_inventory": {
+    "available_hours": 24,
+    "kind": "metadata_only_initial_no_da_bridge_inventory",
+    "lookback": "tm00",
+    "objects": [
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675216802111799",
+        "nominal_cycle_utc": "2023-02-01T01:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9860898,
+        "updated": "2023-02-01T02:00:02.140Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675219620029271",
+        "nominal_cycle_utc": "2023-02-01T02:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t02z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9861348,
+        "updated": "2023-02-01T02:47:00.057Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t02z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675223134737290",
+        "nominal_cycle_utc": "2023-02-01T03:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t03z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9865727,
+        "updated": "2023-02-01T03:45:34.765Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t03z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675226589108860",
+        "nominal_cycle_utc": "2023-02-01T04:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t04z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9865219,
+        "updated": "2023-02-01T04:43:09.156Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t04z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675230375556806",
+        "nominal_cycle_utc": "2023-02-01T05:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t05z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9869637,
+        "updated": "2023-02-01T05:46:15.596Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t05z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675233859752851",
+        "nominal_cycle_utc": "2023-02-01T06:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t06z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9876737,
+        "updated": "2023-02-01T06:44:19.781Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t06z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675237647075150",
+        "nominal_cycle_utc": "2023-02-01T07:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t07z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9876046,
+        "updated": "2023-02-01T07:47:27.104Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t07z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675241142161118",
+        "nominal_cycle_utc": "2023-02-01T08:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t08z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9872890,
+        "updated": "2023-02-01T08:45:42.209Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t08z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675244656622309",
+        "nominal_cycle_utc": "2023-02-01T09:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t09z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9873847,
+        "updated": "2023-02-01T09:44:16.650Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t09z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675248168599661",
+        "nominal_cycle_utc": "2023-02-01T10:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t10z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9868634,
+        "updated": "2023-02-01T10:42:48.629Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t10z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675252002951477",
+        "nominal_cycle_utc": "2023-02-01T11:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t11z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9858563,
+        "updated": "2023-02-01T11:46:42.981Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t11z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675255844160967",
+        "nominal_cycle_utc": "2023-02-01T12:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9845772,
+        "updated": "2023-02-01T12:50:44.189Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675260300270391",
+        "nominal_cycle_utc": "2023-02-01T13:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t13z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9837500,
+        "updated": "2023-02-01T14:05:00.299Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t13z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675262869406539",
+        "nominal_cycle_utc": "2023-02-01T14:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t14z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9834198,
+        "updated": "2023-02-01T14:47:49.464Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t14z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675266407348551",
+        "nominal_cycle_utc": "2023-02-01T15:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t15z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9827329,
+        "updated": "2023-02-01T15:46:47.395Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t15z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675269920238425",
+        "nominal_cycle_utc": "2023-02-01T16:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t16z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9818194,
+        "updated": "2023-02-01T16:45:20.268Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t16z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675273470573714",
+        "nominal_cycle_utc": "2023-02-01T17:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t17z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9812565,
+        "updated": "2023-02-01T17:44:30.602Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t17z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675277346145591",
+        "nominal_cycle_utc": "2023-02-01T18:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t18z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9811796,
+        "updated": "2023-02-01T18:49:06.175Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t18z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675282801499139",
+        "nominal_cycle_utc": "2023-02-01T19:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t19z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9811859,
+        "updated": "2023-02-01T20:20:01.528Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t19z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675284738621463",
+        "nominal_cycle_utc": "2023-02-01T20:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t20z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9809001,
+        "updated": "2023-02-01T20:52:18.651Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t20z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675287940008887",
+        "nominal_cycle_utc": "2023-02-01T21:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t21z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9801818,
+        "updated": "2023-02-01T21:45:40.049Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t21z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675291491054832",
+        "nominal_cycle_utc": "2023-02-01T22:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t22z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9796857,
+        "updated": "2023-02-01T22:44:51.083Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t22z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675295350057395",
+        "nominal_cycle_utc": "2023-02-01T23:00:00+00:00",
+        "object_key": "nwm.20230201/analysis_assim_no_da/nwm.t23z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9793753,
+        "updated": "2023-02-01T23:49:10.091Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t23z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      {
+        "available": true,
+        "expected_operational_version": "2.1",
+        "generation": "1675298744078928",
+        "nominal_cycle_utc": "2023-02-02T00:00:00+00:00",
+        "object_key": "nwm.20230202/analysis_assim_no_da/nwm.t00z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+        "size_bytes": 9790086,
+        "updated": "2023-02-02T00:45:44.123Z",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230202/analysis_assim_no_da/nwm.t00z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      }
+    ],
+    "payload_downloaded_by_this_inventory": false,
+    "product": "analysis_assim_no_da",
+    "range_end_exclusive_utc": "2023-02-02T01:00:00+00:00",
+    "range_start_utc": "2023-02-01T01:00:00+00:00",
+    "required_hours": 24,
+    "total_source_bytes": 236140274
+  },
+  "kind": "no_da_continuation_boundary_review",
+  "payload_bytes": 26060324,
+  "payload_samples": 3,
+  "reference": {
+    "feature_count": 2776734,
+    "ordered_feature_id_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+    "origin": "Actual v3.0 sample IDs verified against the exact previously audited retrospective ordered-ID SHA256; the user local Zarr was not accessed."
+  },
+  "retrospective_modified": false,
+  "review_date": "2026-12-07",
+  "samples": [
+    {
+      "acquisition_evidence": {
+        "generation": "1675216802111799",
+        "generation_pinned_url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc?generation=1675216802111799",
+        "note": "Evidence from the bounded sample acquisition; the reusable local auditor itself does not verify remote identity.",
+        "response_headers": {
+          "accept-ranges": "bytes",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+          "cache-control": "public, max-age=3600",
+          "connection": "close",
+          "content-length": "9860898",
+          "content-type": "binary/octet-stream",
+          "date": "Mon, 07 Dec 2026 16:27:48 GMT",
+          "etag": "\"879114c334d3f809ab44eab581e45c6f\"",
+          "expires": "Mon, 07 Dec 2026 17:27:48 GMT",
+          "last-modified": "Wed, 01 Feb 2023 02:00:02 GMT",
+          "server": "envoy",
+          "x-envoy-upstream-service-time": "320",
+          "x-goog-generation": "1675216802111799",
+          "x-goog-hash": "crc32c=f7LQwg==",
+          "x-goog-metageneration": "1",
+          "x-goog-storage-class": "MULTI_REGIONAL",
+          "x-goog-stored-content-encoding": "identity",
+          "x-goog-stored-content-length": "9860898",
+          "x-guploader-uploadid": "AFy3sg3b-QniR1WFIlxzfrQG3O2eTZhjpVwuSGgCokK1d2-XDDWLncvXHR_y0nBiIabjBLY7C6CvHLY"
+        }
+      },
+      "contract": {
+        "feature_count": 2776738,
+        "missing_value": -999900,
+        "nwm_version": "v2.2",
+        "offset_bits_hex": "00000000",
+        "offset_dtype": "float32",
+        "ordered_feature_sha256": "3065a13c1cdf49efd42dd4e1dc4cb37f379757803930f0f52e3439e87fa91a56",
+        "raw_dtype": "int32",
+        "reference_minutes": 27920040,
+        "scale_bits_hex": "0ad7233c",
+        "scale_dtype": "float32",
+        "units": "m3 s-1",
+        "valid_minutes": 27920220
+      },
+      "coverage_ready_for_projection": true,
+      "encoding_matches_reference": true,
+      "encoding_mismatches": [],
+      "expected_sha256_supplied": true,
+      "expected_source_url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "feature_alignment": {
+        "extra_source_ids": [
+          4800002,
+          4800004,
+          4800006,
+          4800007
+        ],
+        "identical_order": false,
+        "missing_reference_ids": [],
+        "reference_feature_count": 2776734,
+        "reference_ordered_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+        "source_feature_count": 2776738,
+        "source_ordered_sha256": "3065a13c1cdf49efd42dd4e1dc4cb37f379757803930f0f52e3439e87fa91a56"
+      },
+      "model_output_type": "channel_rt",
+      "nominal_cycle_utc": "2023-02-01T01:00:00Z",
+      "path": "20230201_nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "raw_projection_check": {
+        "all_reference_ids_match": true,
+        "missing_count": 67185,
+        "projected_raw_flow_sha256": "842f1c985a1d3a6d177216b0d70f16eb2781da12397679416f9c76f01b8a9f35",
+        "raw_integer_values_preserved": true,
+        "shape": [
+          2776734
+        ],
+        "source_index_mapping_sha256": "cc409192209e8a7e2ff7437dedb594d0a2811c3014ea4cf91531080ac37e9915",
+        "valid_zero_count": 1208607
+      },
+      "reference_time_utc": "2023-01-31T22:00:00Z",
+      "reference_to_valid_minutes": 180,
+      "remote_identity_verified": false,
+      "reported_code_version": "v5.2.0-beta2",
+      "reported_model_initialization_time": "2023-01-31_22:00:00",
+      "reported_nwm_version": "v2.2",
+      "scheduled_operational_version": "2.1",
+      "schema": 1,
+      "sha256": "ad0d0358a9cee93f615a9e93c8b2892470b090336e14effb9317b9baa1fe93d3",
+      "size_bytes": 9860898,
+      "source_identity_status": "unbound_local",
+      "source_model_configuration": "analysis_and_assimilation",
+      "source_product": "analysis_assim_no_da",
+      "supplied_source_identity": {
+        "generation": "1675216802111799",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230201/analysis_assim_no_da/nwm.t01z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      "valid_time_utc": "2023-02-01T01:00:00Z",
+      "version_discrepancy": true
+    },
+    {
+      "acquisition_evidence": {
+        "generation": "1695215700986425",
+        "generation_pinned_url": "https://storage.googleapis.com/national-water-model/nwm.20230920/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc?generation=1695215700986425",
+        "note": "Evidence from the bounded sample acquisition; the reusable local auditor itself does not verify remote identity.",
+        "response_headers": {
+          "accept-ranges": "bytes",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+          "cache-control": "public, max-age=3600",
+          "connection": "close",
+          "content-length": "8214679",
+          "content-type": "binary/octet-stream",
+          "date": "Mon, 07 Dec 2026 16:27:48 GMT",
+          "etag": "\"13e177e7d357e61164e6250854ee7db9\"",
+          "expires": "Mon, 07 Dec 2026 17:27:48 GMT",
+          "last-modified": "Wed, 20 Sep 2023 13:15:01 GMT",
+          "server": "envoy",
+          "x-envoy-upstream-service-time": "270",
+          "x-goog-generation": "1695215700986425",
+          "x-goog-hash": "crc32c=bn8p0w==",
+          "x-goog-metageneration": "1",
+          "x-goog-storage-class": "MULTI_REGIONAL",
+          "x-goog-stored-content-encoding": "identity",
+          "x-goog-stored-content-length": "8214679",
+          "x-guploader-uploadid": "AFy3sg3OfNLIY1mNEPh8jq9b9nq0Z1OaBBD8GxTDW3SVFi9ovRxOe8ltnrljoT4lv6IudRJuF3bkxw"
+        }
+      },
+      "contract": {
+        "feature_count": 2776734,
+        "missing_value": -999900,
+        "nwm_version": "v3.0",
+        "offset_bits_hex": "00000000",
+        "offset_dtype": "float32",
+        "ordered_feature_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+        "raw_dtype": "int32",
+        "reference_minutes": 28253340,
+        "scale_bits_hex": "0ad7233c",
+        "scale_dtype": "float32",
+        "units": "m3 s-1",
+        "valid_minutes": 28253520
+      },
+      "coverage_ready_for_projection": true,
+      "encoding_matches_reference": true,
+      "encoding_mismatches": [],
+      "expected_sha256_supplied": true,
+      "expected_source_url": "https://storage.googleapis.com/national-water-model/nwm.20230920/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "feature_alignment": {
+        "extra_source_ids": [],
+        "identical_order": true,
+        "missing_reference_ids": [],
+        "reference_feature_count": 2776734,
+        "reference_ordered_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+        "source_feature_count": 2776734,
+        "source_ordered_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c"
+      },
+      "model_output_type": "channel_rt",
+      "nominal_cycle_utc": "2023-09-20T12:00:00Z",
+      "path": "20230920_nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "raw_projection_check": {
+        "all_reference_ids_match": true,
+        "missing_count": 67154,
+        "projected_raw_flow_sha256": "cd03ebcc9f0395d07f6608d227bdeb1b37046f48d71358ed3b9eefad6bd95c32",
+        "raw_integer_values_preserved": true,
+        "shape": [
+          2776734
+        ],
+        "source_index_mapping_sha256": "543d1d560d5ae4f8d3abc774afe905babbfad009d3231697b0d42f83b1a3c310",
+        "valid_zero_count": 1439543
+      },
+      "reference_time_utc": "2023-09-20T09:00:00Z",
+      "reference_to_valid_minutes": 180,
+      "remote_identity_verified": false,
+      "reported_code_version": "v5.3.0-alpha1",
+      "reported_model_initialization_time": "2023-09-20_09:00:00",
+      "reported_nwm_version": "v3.0",
+      "scheduled_operational_version": "3.0",
+      "schema": 1,
+      "sha256": "5c243cfb4c037db173ce0aa78a35add5b8321bebc2962c2b443b3a6a99c9022c",
+      "size_bytes": 8214679,
+      "source_identity_status": "unbound_local",
+      "source_model_configuration": "analysis_and_assimilation",
+      "source_product": "analysis_assim_no_da",
+      "supplied_source_identity": {
+        "generation": "1695215700986425",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20230920/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      "valid_time_utc": "2023-09-20T12:00:00Z",
+      "version_discrepancy": false
+    },
+    {
+      "acquisition_evidence": {
+        "generation": "1787102720801586",
+        "generation_pinned_url": "https://storage.googleapis.com/national-water-model/nwm.20260818/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc?generation=1787102720801586",
+        "note": "Evidence from the bounded sample acquisition; the reusable local auditor itself does not verify remote identity.",
+        "response_headers": {
+          "accept-ranges": "bytes",
+          "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+          "cache-control": "public, max-age=3600",
+          "connection": "close",
+          "content-length": "7984747",
+          "content-type": "binary/octet-stream",
+          "date": "Mon, 07 Dec 2026 16:27:48 GMT",
+          "etag": "\"5d4f57914c5a1de289f704e462cb085b\"",
+          "expires": "Mon, 07 Dec 2026 17:27:48 GMT",
+          "last-modified": "Wed, 19 Aug 2026 01:25:20 GMT",
+          "server": "envoy",
+          "x-envoy-upstream-service-time": "554",
+          "x-goog-generation": "1787102720801586",
+          "x-goog-hash": "crc32c=kYdYZQ==",
+          "x-goog-metageneration": "1",
+          "x-goog-storage-class": "MULTI_REGIONAL",
+          "x-goog-stored-content-encoding": "identity",
+          "x-goog-stored-content-length": "7984747",
+          "x-guploader-uploadid": "AFy3sg0Qin1A66lNYrAS2MA4lFIH0cgeP-KFtDmZoHneXSg2ys51k8uRaFhgLez-DrOaYWivqDWEBA"
+        }
+      },
+      "contract": {
+        "feature_count": 2776734,
+        "missing_value": -999900,
+        "nwm_version": "v3.1",
+        "offset_bits_hex": "00000000",
+        "offset_dtype": "float32",
+        "ordered_feature_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+        "raw_dtype": "int32",
+        "reference_minutes": 29784060,
+        "scale_bits_hex": "0ad7233c",
+        "scale_dtype": "float32",
+        "units": "m3 s-1",
+        "valid_minutes": 29784240
+      },
+      "coverage_ready_for_projection": true,
+      "encoding_matches_reference": true,
+      "encoding_mismatches": [],
+      "expected_sha256_supplied": true,
+      "expected_source_url": "https://storage.googleapis.com/national-water-model/nwm.20260818/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "feature_alignment": {
+        "extra_source_ids": [],
+        "identical_order": true,
+        "missing_reference_ids": [],
+        "reference_feature_count": 2776734,
+        "reference_ordered_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c",
+        "source_feature_count": 2776734,
+        "source_ordered_sha256": "ef516914c81d657c55a49e238a122e98c5dc02883533fc3ab65278718561890c"
+      },
+      "model_output_type": "channel_rt",
+      "nominal_cycle_utc": "2026-08-18T12:00:00Z",
+      "path": "20260818_nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc",
+      "raw_projection_check": {
+        "all_reference_ids_match": true,
+        "missing_count": 67154,
+        "projected_raw_flow_sha256": "df9c47f57b82113d9fecc76b85081d93e57c39e458ce8ed3093db8363799aca5",
+        "raw_integer_values_preserved": true,
+        "shape": [
+          2776734
+        ],
+        "source_index_mapping_sha256": "543d1d560d5ae4f8d3abc774afe905babbfad009d3231697b0d42f83b1a3c310",
+        "valid_zero_count": 1482502
+      },
+      "reference_time_utc": "2026-08-18T09:00:00Z",
+      "reference_to_valid_minutes": 180,
+      "remote_identity_verified": false,
+      "reported_code_version": "v5.4.0",
+      "reported_model_initialization_time": "2026-08-18_09:00:00",
+      "reported_nwm_version": "v3.1",
+      "scheduled_operational_version": "3.1",
+      "schema": 1,
+      "sha256": "e211df4aa583c44b670a31dfb7b177ef1f6197a1340f71475fead9261d189205",
+      "size_bytes": 7984747,
+      "source_identity_status": "unbound_local",
+      "source_model_configuration": "analysis_and_assimilation",
+      "source_product": "analysis_assim_no_da",
+      "supplied_source_identity": {
+        "generation": "1787102720801586",
+        "url": "https://storage.googleapis.com/national-water-model/nwm.20260818/analysis_assim_no_da/nwm.t12z.analysis_assim_no_da.channel_rt.tm00.conus.nc"
+      },
+      "valid_time_utc": "2026-08-18T12:00:00Z",
+      "version_discrepancy": false
+    }
+  ],
+  "scope": "Three generation-pinned national samples plus metadata-only inventory of the initial 24-hour bridge; no full historical coverage certification."
+}
