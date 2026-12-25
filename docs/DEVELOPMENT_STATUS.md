@@ -1,9 +1,11 @@
-# Development Status — NWM Implementation Checkpoint
+# NWM implementation checkpoint · November 2026
+
+> This document records the November experiments. For current work, use [the notebook setup](NOTEBOOK_SETUP.md) on `feature/nwm-retrospective-bulk`. The [notebook contribution](https://github.com/jameshalgren/streamflow_getter/pull/7) has its own review branch.
 
 **Checkpoint date:** November 7, 2026
 **Updated:** November 12, 2026 (America/Chicago)
-**Branch:** `research/nwm-historical-coverage`
-**Status:** Operational NWM backend remains published in PR #6. Reference/cache reliability, request planning, strict run provenance, operational model/RouteLink compatibility, and current CONUS source-path availability boundaries are validated on the active PR branch. Named-event CLI exposure and later research-source integration remain separate work.
+**Archived branch tip** · [`research/nwm-historical-coverage` at 18ead00](https://github.com/GonzaloAlbertoForeroBuitrago/streamflow_getter/commit/18ead00a259df27db46461671245f12d88b774df)
+**Status at the checkpoint** · The operational NWM backend was submitted in PR #6. Reference/cache reliability, request planning, strict run provenance, operational model/RouteLink compatibility, and current CONUS source-path availability boundaries were tested on that branch. Named-event CLI exposure and later research-source integration remain separate work.
 
 ## 1. Completed Work
 
@@ -170,13 +172,11 @@ Planned activities:
 4. Implement reproducible comparison statistics and tests.
 5. Document the methodology, results, assumptions, and limitations.
 
-Continue Alabama work on `research/alabama-nwm-nrds-comparison`; its last recorded checkpoint is `dbc5a27`. Backend corrections and reference-preparation development continue on `research/nwm-historical-coverage`. Website development follows backend acceptance.
+The Alabama comparison was recorded separately at `dbc5a27`. The original backend work is included in the consolidated bulk retrieval branch.
 
 ## 5. Contribution Status
 
-The NWM implementation has been submitted in [PR #6](https://github.com/jameshalgren/streamflow_getter/pull/6), from `research/nwm-historical-coverage`.
-
-Maintain this existing contribution through focused corrections and validation. The reference-preparation contribution consolidates implementation, regression coverage, and bounded live acceptance evidence. Local validation has passed; GitHub Actions must be checked for the published PR head.
+[PR #6](https://github.com/jameshalgren/streamflow_getter/pull/6) closed without a merge. Its backend and reference-preparation work is available through the archived commit above. Consult the checks on each subsequent contribution for its validation status.
 
 Preserve the original roadmap, keep Git history traceable, and avoid unnecessary dependencies or duplicated implementations.
 

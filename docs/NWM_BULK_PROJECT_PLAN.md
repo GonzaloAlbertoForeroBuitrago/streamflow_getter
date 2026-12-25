@@ -1,8 +1,10 @@
 # Streamflow Getter — NWM Entire-Network Retrieval and Query Storage
 
+> The original `feature/nwm-entire-network` work is preserved at [37dfda0](https://github.com/GonzaloAlbertoForeroBuitrago/streamflow_getter/commit/37dfda060e5fd8078fcfae922c8fe04ad334d2d1). Dated checkpoints below retain the names used during the experiments. See [the notebook setup](NOTEBOOK_SETUP.md) for the current checkout.
+
 **Project execution plan | Version 1.1 | December 1, 2026**\
 **Status:** G0 source and local-data audit completed; G0 design note drafted; G1 offline contracts next. Remote bulk acquisition, full-array parity, storage benchmarks, and production implementation are not completed.\
-**Working branch:** `feature/nwm-entire-network`\
+**Current development branch:** `feature/nwm-retrospective-bulk`\
 **Starting revision:** `c1736f5` (tag `nwm-geoglows-usgs-notebook-2026-12-01`)\
 **Code workspace:** `~/Documents/streamflow_getter`\
 **Independent validation workspace:** `~/streamflow_getter_workspace/streamflow_getter`\
@@ -204,7 +206,7 @@ Place runtime caches, temporary downloads and datasets only in the external work
 cd "$HOME/Documents/streamflow_getter" && code src/streamflow_getter/operational_nwm.py
 ```
 
-**Branch discipline:** work only on `feature/nwm-entire-network`, originally rooted at `c1736f5`; preserve tag `nwm-geoglows-usgs-notebook-2026-12-01` and separate PR #7. Make small task-focused commits only after appropriate tests. Never commit large native NetCDF/Zarr/RouteLink files, runtime caches, machine-specific paths or credentials. The updated plan and design files have been authored **outside the Mac repository**; they are **not Git commits** until explicitly placed there and committed locally.
+**Branch discipline** · Use `feature/nwm-retrospective-bulk` for bulk retrieval work, originally rooted at `c1736f5`. Preserve tag `nwm-geoglows-usgs-notebook-2026-12-01` and separate PR #7. Make small task-focused commits only after appropriate tests. Never commit large native NetCDF/Zarr/RouteLink files, runtime caches, machine-specific paths or credentials.
 
 ## 8. Decision log — known, provisional, untested
 
